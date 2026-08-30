@@ -82,9 +82,17 @@ const map = new maplibregl.Map({
   zoom: 6
 });
 
-fetch('/api/summits.geojson').then(r => r.json()).then(data => {
-  if (!data.features.length) return;
-  map.on('load', () => {
+/* The style is inline, so the map fires `load` almost immediately — before a
+   network fetch can resolve. Waiting for both, with the listener registered
+   synchronously here, is what stops the points from silently never appearing. */
+const mapReady = map.loaded()
+  ? Promise.resolve()
+  : new Promise(resolve => map.once('load', resolve));
+
+Promise.all([mapReady, fetch('/api/summits.geojson').then(r => r.json())])
+  .then(([, data]) => {
+    if (!data.features.length) return;
+
     map.addSource('summits', {type: 'geojson', data});
     map.addLayer({
       id: 'summits', type: 'circle', source: 'summits',
@@ -109,7 +117,7 @@ fetch('/api/summits.geojson').then(r => r.json()).then(data => {
     });
     map.on('mouseenter', 'summits', () => map.getCanvas().style.cursor = 'pointer');
     map.on('mouseleave', 'summits', () => map.getCanvas().style.cursor = '');
-  });
-});
+  })
+  .catch(err => console.error('[summit] carte:', err));
 </script>
 {% endblock %}

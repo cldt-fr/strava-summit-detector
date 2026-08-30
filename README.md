@@ -6,13 +6,18 @@ Every time an activity lands on Strava, this service works out which named
 summits and passes the track actually crossed, records them in a personal
 logbook, and appends them to the activity description:
 
-```
-Great outing with Marie, brutal wind on the ridge
-⛰️ Grand Veymont 2341 m · Pas de la Ville 1925 m
-```
+![A Strava activity with the detected passes appended to its description](docs/strava-description.png)
 
 Self-hosted, one `docker compose up`, and every detection threshold is tunable
 against your own data. Inspired by [summitbag.com](https://summitbag.com/).
+
+![Dashboard: totals, map of every summit and pass reached, recent activities](docs/dashboard.jpg)
+
+Borderline detections are not silently dropped. Each one opens on a map with a
+synchronised elevation profile — the dashed line is the summit's official
+elevation, so the gap you are judging is visible rather than abstract:
+
+![Verification modal: GPS track on a map above an elevation profile, with detection details and accept or reject buttons](docs/review-modal.jpg)
 
 ## Contents
 
