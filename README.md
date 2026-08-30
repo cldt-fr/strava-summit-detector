@@ -9,7 +9,7 @@ logbook, and appends them to the activity description:
 ![A Strava activity with the detected passes appended to its description](docs/strava-description.png)
 
 Self-hosted, one `docker compose up`, and every detection threshold is tunable
-against your own data. Inspired by [summitbag.com](https://summitbag.com/).
+against your own data.
 
 ![Dashboard: totals, map of every summit and pass reached, recent activities](docs/dashboard.jpg)
 
@@ -330,4 +330,4 @@ contributors, licensed under the ODbL. Activity data from Strava; deployments
 must keep the "Powered by Strava" attribution shown in the interface, as
 required by the [Strava API agreement](https://www.strava.com/legal/api).
 
-This project is not affiliated with Strava or with summitbag.com.
+This project is not affiliated with Strava.
