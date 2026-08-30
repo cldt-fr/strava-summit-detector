@@ -12,7 +12,35 @@
       Le bloc est ajouté après un séparateur, à la fin de la description. Ton propre
       texte n'est jamais modifié ni relu : seul ce qui suit le séparateur est réécrit.
     </p>
-    <button type="submit">Enregistrer</button>
+    <h2>Masquer automatiquement du fil d'actualité</h2>
+    <p class="muted small">
+      Les types cochés sont masqués dès leur arrivée, sans que tu aies à y penser.
+      « Masquer » est le seul réglage de visibilité que l'API Strava expose : l'activité
+      ne remonte plus dans le fil de tes abonnés, mais elle reste consultable sur ton
+      profil. Passer une sortie en « Vous uniquement » n'est pas possible depuis une
+      application tierce.
+    </p>
+    <p class="muted small">
+      La règle ne s'applique qu'aux <strong>nouvelles</strong> activités, et une seule
+      fois : si tu démasques une sortie à la main, l'app ne repassera pas derrière toi.
+      {% if muted_count %}{{ muted_count }} activité{{ 's' if muted_count > 1 }} masquée{{ 's' if muted_count > 1 }} jusqu'ici.{% endif %}
+    </p>
+
+    <div class="sport-grid">
+      {% for s in sports %}
+      <label class="check">
+        <input type="checkbox" name="mute" value="{{ s.sport_type }}"
+               {% if s.sport_type in muted %}checked{% endif %}>
+        <span>{{ s.sport_type }}
+          <span class="muted small">{{ s.activities }}</span>
+        </span>
+      </label>
+      {% else %}
+      <p class="muted small">Aucun type d'activité connu pour l'instant.</p>
+      {% endfor %}
+    </div>
+
+    <p><button type="submit">Enregistrer</button></p>
   </form>
 </section>
 

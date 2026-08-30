@@ -207,3 +207,13 @@ class Client:
         return self._request(
             "PUT", f"/activities/{activity_id}", data={"description": description}
         ).json()
+
+    def mute(self, activity_id: int) -> dict:
+        """Hide the activity from followers' home feeds.
+
+        `hide_from_home` is the only visibility control the API exposes;
+        there is no way to set an activity to followers-only or private.
+        """
+        return self._request(
+            "PUT", f"/activities/{activity_id}", data={"hide_from_home": "true"}
+        ).json()

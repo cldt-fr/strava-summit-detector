@@ -161,3 +161,9 @@ dialog.verify::backdrop { background: rgba(0, 0, 0, .55); }
 }
 
 tr.settled { opacity: .45; }
+
+.sport-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 8px 18px; margin: 12px 0 18px;
+}
+.sport-grid .check { align-items: center; margin: 0; }

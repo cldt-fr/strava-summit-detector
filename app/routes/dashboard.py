@@ -350,18 +350,52 @@ def settings(request: Request):
     user = current_user(request)
     if not user:
         return _redirect_login()
-    return templates.TemplateResponse(request, "settings.html",
-                                      {"user": user, "thresholds": config.THRESHOLDS})
+
+    with db.cursor() as cur:
+        # Offer the sport types the athlete actually records, plus any rule
+        # already saved for a type that has not appeared yet.
+        cur.execute(
+            """
+            select sport_type, count(*) as activities
+            from activities where athlete_id = %s and sport_type is not null
+            group by sport_type order by count(*) desc
+            """,
+            (user["athlete_id"],),
+        )
+        sports = cur.fetchall()
+        cur.execute("select sport_type from mute_rules where athlete_id = %s",
+                    (user["athlete_id"],))
+        muted = {r["sport_type"] for r in cur.fetchall()}
+        known = {s["sport_type"] for s in sports}
+        sports += [{"sport_type": m, "activities": 0} for m in sorted(muted - known)]
+
+        cur.execute("select count(*) as n from activities where athlete_id = %s"
+                    " and muted_at is not null", (user["athlete_id"],))
+        muted_count = cur.fetchone()["n"]
+
+    return templates.TemplateResponse(request, "settings.html", {
+        "user": user, "thresholds": config.THRESHOLDS,
+        "sports": sports, "muted": muted, "muted_count": muted_count,
+    })
 
 
 @router.post("/settings")
-def save_settings(request: Request, write_descriptions: str = Form("off")):
+def save_settings(request: Request, write_descriptions: str = Form("off"),
+                  mute: list[str] = Form(default=[])):
     user = current_user(request)
     if not user:
         return _redirect_login()
+    aid = user["athlete_id"]
+
     with db.cursor() as cur:
         cur.execute("update users set write_descriptions = %s where athlete_id = %s",
-                    (write_descriptions == "on", user["athlete_id"]))
+                    (write_descriptions == "on", aid))
+        # Replace the rule set wholesale: an unticked box must remove its rule.
+        cur.execute("delete from mute_rules where athlete_id = %s and sport_type <> all(%s)",
+                    (aid, mute))
+        for sport in mute:
+            cur.execute("insert into mute_rules (athlete_id, sport_type) values (%s, %s)"
+                        " on conflict do nothing", (aid, sport))
     return RedirectResponse("/settings", status_code=303)
 
 

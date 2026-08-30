@@ -78,4 +78,6 @@ def _dispatch(event: dict) -> None:
 
     # create and update both mean: analyse it again. Detection is idempotent
     # and the description splice is non-destructive, so replays are harmless.
-    tasks.enqueue_activity(owner_id, object_id, priority="realtime")
+    # The aspect is carried through because the mute rules must fire on a new
+    # activity only — never on an edit, which would undo a manual unmute.
+    tasks.enqueue_activity(owner_id, object_id, priority="realtime", aspect=aspect)

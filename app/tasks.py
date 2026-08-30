@@ -19,11 +19,12 @@ MANUAL_VERDICTS = ["accepted", "rejected"]
 # --------------------------------------------------------------------------
 # enqueue helpers
 # --------------------------------------------------------------------------
-def enqueue_activity(athlete_id: int, activity_id: int, priority: str = "realtime") -> bool:
+def enqueue_activity(athlete_id: int, activity_id: int, priority: str = "realtime",
+                     aspect: str | None = None) -> bool:
     return redisq.enqueue(
         "activity", priority,
         dedupe_key=f"activity:{activity_id}",
-        athlete_id=athlete_id, activity_id=activity_id,
+        athlete_id=athlete_id, activity_id=activity_id, aspect=aspect,
     )
 
 
@@ -156,7 +157,42 @@ def _sync_description(cl: strava.Client, activity: dict, rows: list[dict]) -> No
     log.info("activity %s description updated (%d entries)", activity["id"], len(rows))
 
 
-def handle_activity(athlete_id: int, activity_id: int, priority: str = "realtime") -> None:
+def _apply_mute_rule(cl: strava.Client, athlete_id: int, activity: dict) -> None:
+    """Mute a freshly created activity when its sport type says so.
+
+    Runs before the sport-type filter below, because the types worth muting —
+    weight training, indoor rowing — are exactly the ones detection ignores.
+    """
+    sport = activity.get("sport_type") or activity.get("type") or ""
+    if not sport:
+        return
+
+    with db.cursor() as cur:
+        cur.execute("select 1 from mute_rules where athlete_id = %s and sport_type = %s",
+                    (athlete_id, sport))
+        if cur.fetchone() is None:
+            return
+        cur.execute("select muted_at from activities where id = %s", (activity["id"],))
+        row = cur.fetchone()
+
+    # Applied once and only once: re-muting would silently reverse a manual
+    # unmute, and the athlete would have no idea what kept changing it back.
+    if row and row["muted_at"] is not None:
+        return
+    if activity.get("hide_from_home"):
+        already = True
+    else:
+        cl.mute(activity["id"])
+        already = False
+
+    with db.cursor() as cur:
+        cur.execute("update activities set muted_at = now() where id = %s", (activity["id"],))
+    log.info("activity %s (%s) %s", activity["id"], sport,
+             "was already muted" if already else "muted by rule")
+
+
+def handle_activity(athlete_id: int, activity_id: int, priority: str = "realtime",
+                    aspect: str | None = None) -> None:
     user = strava.get_user(athlete_id)
     if not user or user["deauthorized_at"]:
         log.info("skipping activity %s: athlete %s not connected", activity_id, athlete_id)
@@ -171,6 +207,16 @@ def handle_activity(athlete_id: int, activity_id: int, priority: str = "realtime
         return
 
     sport = activity.get("sport_type") or activity.get("type") or ""
+
+    if aspect == "create":
+        # The row must exist before the rule can record that it fired.
+        _record_activity(athlete_id, activity, "pending", "")
+        try:
+            _apply_mute_rule(cl, athlete_id, activity)
+        except strava.StravaError as exc:
+            # A failed mute must not cost us the summit detection.
+            log.warning("could not mute activity %s: %s", activity_id, exc)
+
     if sport in config.IGNORED_SPORT_TYPES:
         _record_activity(athlete_id, activity, "skipped", f"sport {sport}")
         return
@@ -384,7 +430,8 @@ def handle_catchup() -> None:
 # A handler may return a follow-up job spec; the worker queues it after
 # marking the current job done, so the dedupe marker is already released.
 HANDLERS = {
-    "activity": lambda p, priority: handle_activity(p["athlete_id"], p["activity_id"], priority),
+    "activity": lambda p, priority: handle_activity(
+        p["athlete_id"], p["activity_id"], priority, p.get("aspect")),
     "activity_deleted": lambda p, priority: handle_activity_deleted(p["athlete_id"], p["activity_id"]),
     "deauthorize": lambda p, priority: handle_deauthorize(p["athlete_id"]),
     "backfill_page": lambda p, priority: handle_backfill_page(p["athlete_id"]),

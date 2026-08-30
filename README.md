@@ -26,6 +26,7 @@ elevation, so the gap you are judging is visible rather than abstract:
 - [Getting started](#getting-started)
 - [Operating it](#operating-it)
 - [Re-tuning the thresholds](#re-tuning-the-thresholds)
+- [Muting activities by sport type](#muting-activities-by-sport-type)
 - [Known limitations](#known-limitations)
 - [Development](#development)
 - [Licence and attribution](#licence-and-attribution)
@@ -276,6 +277,26 @@ A worked example: eight near misses within 50 m and above 30 s of dwell, all
 reading 20–50 m below the summit, is not eight failed ascents — it is an
 altimeter offset, and `PEAK_ALT_TOLERANCE_M` is too tight.
 
+## Muting activities by sport type
+
+Indoor rowing and weight training rarely deserve a slot in anyone's feed. Tick
+the sport types you want muted in **Settings**, and matching activities are
+hidden from the home feed the moment they arrive.
+
+Two deliberate constraints:
+
+- **Muting is not privacy.** `hide_from_home` is the only visibility control
+  the Strava API exposes. A muted activity no longer surfaces in your
+  followers' feeds, but it stays visible on your profile. Setting an activity
+  to followers-only or private is not possible from a third-party application
+  — the `UpdatableActivity` schema has no such field.
+- **The rule fires once, on creation only.** Never on an edit, and never on an
+  activity already marked as handled. Unmute something by hand and the rule
+  will not quietly put it back — an application that keeps reversing your
+  choices is worse than no rule at all.
+
+Existing history is left alone; the rules apply going forward.
+
 ## Known limitations
 
 - **Strava privacy zones** truncate the start and end of tracks, so a summit
@@ -289,6 +310,8 @@ altimeter offset, and `PEAK_ALT_TOLERANCE_M` is too tight.
   deleted; revoke access from your Strava settings as well.
 - **The web interface is in French.** Code, comments, configuration and this
   documentation are in English; the UI strings are not yet externalised.
+- **Visibility cannot be changed via the API**, only muting; see
+  [Muting activities by sport type](#muting-activities-by-sport-type).
 
 ## Development
 
