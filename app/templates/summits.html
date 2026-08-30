@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="card">
+  <h1>{{ "Sommets" if kind == 'peak' else "Cols" }}</h1>
+  <p class="muted small">
+    Un sommet gravi plusieurs fois compte une seule fois dans le carnet ;
+    le nombre de passages est indiqué à droite.
+  </p>
+  <table>
+    <thead><tr><th>Nom</th><th>Altitude</th><th>Passages</th><th>Première fois</th><th>Dernière fois</th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+      <tr>
+        <td>{{ r.name }}</td>
+        <td class="nowrap">{{ r.ele|metres }}</td>
+        <td>{% if r.times > 1 %}<span class="pill">×{{ r.times }}</span>{% else %}1{% endif %}</td>
+        <td class="nowrap">{{ r.first_at|date }}</td>
+        <td class="nowrap">{{ r.last_at|date }}</td>
+      </tr>
+    {% else %}
+      <tr><td colspan="5" class="muted">Carnet vide pour l'instant.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

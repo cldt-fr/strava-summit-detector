@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% block content %}
+{% if user.backfill_state in ('pending', 'running') %}
+<div class="banner">
+  Analyse de ton historique en cours — {{ user.backfill_seen }} activités parcourues.
+  Elle tourne en arrière-plan, sous le quota Strava, et reprend toute seule après un redémarrage.
+</div>
+{% endif %}
+{% if user.deauthorized_at %}
+<div class="banner warn">
+  L'accès Strava a été révoqué. <a href="/auth/start">Reconnecte ton compte</a> pour reprendre l'analyse.
+</div>
+{% endif %}
+
+<section class="stats">
+  <div class="stat"><span class="value">{{ stats.unique_peaks or 0 }}</span><span class="label">sommets uniques</span></div>
+  <div class="stat"><span class="value">{{ stats.ascents_peaks or 0 }}</span><span class="label">ascensions</span></div>
+  <div class="stat"><span class="value">{{ stats.unique_passes or 0 }}</span><span class="label">cols uniques</span></div>
+  <div class="stat">
+    <span class="value">{{ (stats.highest or 0)|round|int }} m</span>
+    <span class="label">{{ highest.name if highest else "point culminant" }}</span>
+  </div>
+</section>
+
+{% if review_count %}
+<p class="notice">
+  <strong>{{ review_count }} détection{{ 's' if review_count > 1 }} limite{{ 's' if review_count > 1 }}</strong>
+  — trop loin, trop bas ou trop brève pour être comptée automatiquement. Elles n'entrent
+  ni dans le carnet ni dans tes descriptions Strava tant que tu ne les as pas tranchées.
+  <a href="/review">Les arbitrer sur la carte →</a>
+</p>
+{% endif %}
+
+<section class="card">
+  <h2>Carte</h2>
+  <div id="map"></div>
+</section>
+
+<section class="card">
+  <h2>Dernières activités</h2>
+  <table>
+    <thead><tr><th>Date</th><th>Activité</th><th>Sport</th><th>D+</th><th>Sommets</th></tr></thead>
+    <tbody>
+    {% for a in recent %}
+      <tr>
+        <td class="nowrap">{{ a.start_date|date }}</td>
+        <td><a href="/activities/{{ a.id }}">{{ a.name }}</a></td>
+        <td class="muted">{{ a.sport_type }}</td>
+        <td>{{ a.elev_gain_m|metres }}</td>
+        <td>{% if a.summits %}<span class="pill">{{ a.summits }}</span>{% else %}<span class="muted">—</span>{% endif %}</td>
+      </tr>
+    {% else %}
+      <tr><td colspan="5" class="muted">Rien encore. La première activité analysée apparaîtra ici.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+
+<section class="card diagnostics">
+  <h2>État du service</h2>
+  <p class="muted small">
+    File temps réel : {{ queue.realtime }} · file historique : {{ queue.backfill }} ·
+    budget Strava : {{ budget.short }}/{{ budget.short_limit }} sur 15 min,
+    {{ budget.daily }}/{{ budget.daily_limit }} sur la journée.
+  </p>
+</section>
+
+<script>
+const map = new maplibregl.Map({
+  container: 'map',
+  style: {
+    version: 8,
+    sources: {osm: {
+      type: 'raster',
+      tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],
+      tileSize: 256,
+      attribution: '© OpenStreetMap'
+    }},
+    layers: [{id: 'osm', type: 'raster', source: 'osm'}]
+  },
+  center: [6.0, 45.5],
+  zoom: 6
+});
+
+fetch('/api/summits.geojson').then(r => r.json()).then(data => {
+  if (!data.features.length) return;
+  map.on('load', () => {
+    map.addSource('summits', {type: 'geojson', data});
+    map.addLayer({
+      id: 'summits', type: 'circle', source: 'summits',
+      paint: {
+        'circle-radius': ['interpolate', ['linear'], ['get', 'times'], 1, 5, 10, 11],
+        'circle-color': ['match', ['get', 'kind'], 'pass', '#3f8fd0', '#d06a2c'],
+        'circle-stroke-width': 1.5,
+        'circle-stroke-color': '#fff'
+      }
+    });
+
+    const bounds = new maplibregl.LngLatBounds();
+    data.features.forEach(f => bounds.extend(f.geometry.coordinates));
+    map.fitBounds(bounds, {padding: 60, maxZoom: 11});
+
+    map.on('click', 'summits', e => {
+      const p = e.features[0].properties;
+      new maplibregl.Popup()
+        .setLngLat(e.features[0].geometry.coordinates)
+        .setHTML(`<strong>${p.name}</strong><br>${Math.round(p.ele)} m · ${p.times}×`)
+        .addTo(map);
+    });
+    map.on('mouseenter', 'summits', () => map.getCanvas().style.cursor = 'pointer');
+    map.on('mouseleave', 'summits', () => map.getCanvas().style.cursor = '');
+  });
+});
+</script>
+{% endblock %}

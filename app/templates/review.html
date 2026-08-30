@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="card">
+  <h1>Détections à arbitrer</h1>
+  <p class="muted small">
+    Chacune a raté un seul des trois critères : ≤ {{ thresholds.peak_radius_m|round|int }} m du point,
+    point haut de la trace à ≤ {{ thresholds.peak_alt_tolerance_m|round|int }} m sous l'altitude officielle,
+    ≥ {{ thresholds.peak_min_dwell_s|round|int }} s sur place. Ouvre la vérification pour voir la trace
+    et le profil d'altitude, puis tranche.
+  </p>
+
+  <table>
+    <thead><tr>
+      <th>Sortie</th><th>Point</th><th>Altitude</th>
+      <th>Distance</th><th>Écart alt.</th><th>Sur place</th><th></th>
+    </tr></thead>
+    <tbody>
+    {% for r in rows %}
+      <tr data-review-row="{{ r.id }}">
+        <td>
+          <a href="/activities/{{ r.activity_id }}">{{ r.activity_name }}</a>
+          <span class="muted small nowrap">{{ r.start_date|date }}</span>
+        </td>
+        <td>{{ r.name }} <span class="muted">{{ "sommet" if r.kind == 'peak' else "col" }}</span></td>
+        <td class="nowrap">{{ r.ele|metres }}</td>
+        <td class="nowrap">{{ r.min_distance_m|metres }}</td>
+        <td class="nowrap">
+          {%- if r.alt_delta_m is none %}<span class="muted">—</span>
+          {%- else %}{{ "%+.0f m"|format(r.alt_delta_m) }}{% endif %}
+        </td>
+        <td class="nowrap">{{ r.dwell_s|metres('s') }}</td>
+        <td>
+          <button type="button" data-verify="{{ r.activity_id }}" data-ascent="{{ r.id }}">Vérifier</button>
+        </td>
+      </tr>
+    {% else %}
+      <tr><td colspan="7" class="muted">Rien à arbitrer — toutes les détections sont tranchées.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="card">
+  <h1>{{ activity.name }}</h1>
+  <p class="muted">
+    {{ activity.start_date|datetime }} · {{ activity.sport_type }} ·
+    {{ activity.distance_m|km }} · {{ activity.elev_gain_m|metres }} D+ ·
+    <a href="https://www.strava.com/activities/{{ activity.id }}" target="_blank" rel="noreferrer">voir sur Strava</a>
+  </p>
+  {% if kept or review %}
+  <p><button type="button" data-verify="{{ activity.id }}"
+             data-ascent="{{ (review[0].id if review else kept[0].id) }}">
+       Vérifier sur la carte
+     </button></p>
+  {% endif %}
+  <p class="muted small">État : {{ activity.status }}{% if activity.status_detail %} — {{ activity.status_detail }}{% endif %}</p>
+
+  <h2>Retenus</h2>
+  <table>
+    <thead><tr><th>Nom</th><th>Type</th><th>Altitude</th><th>Distance</th><th>Écart alt.</th><th>Temps sur place</th><th></th></tr></thead>
+    <tbody>
+    {% for d in kept %}
+      <tr>
+        <td>{{ d.name }}</td>
+        <td class="muted">{{ "sommet" if d.kind == 'peak' else "col" }}</td>
+        <td class="nowrap">{{ d.ele|metres }}</td>
+        <td class="nowrap">{{ d.min_distance_m|metres }}</td>
+        <td class="nowrap">{% if d.alt_delta_m is none %}<span class="muted">—</span>{% else %}{{ "%+.0f m"|format(d.alt_delta_m) }}{% endif %}</td>
+        <td class="nowrap">{{ d.dwell_s|metres('s') }}</td>
+        <td>
+          <form method="post" action="/ascents/{{ d.id }}/verdict">
+            <input type="hidden" name="verdict" value="rejected">
+            <button class="link">retirer</button>
+          </form>
+        </td>
+      </tr>
+    {% else %}
+      <tr><td colspan="7" class="muted">Aucun sommet retenu sur cette activité.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+
+  {% if review %}
+  <h2>Cas limites</h2>
+  <p class="muted small">
+    Détections rejetées par les seuils actuels. Elles ne comptent pas et ne sont pas
+    écrites sur Strava — elles servent à voir si tes seuils sont trop stricts.
+    Seuils : {{ thresholds.peak_radius_m|round|int }} m de rayon,
+    {{ thresholds.peak_alt_tolerance_m|round|int }} m de tolérance d'altitude,
+    {{ thresholds.peak_min_dwell_s|round|int }} s sur place.
+  </p>
+  <table>
+    <thead><tr><th>Nom</th><th>Altitude</th><th>Distance</th><th>Écart alt.</th><th>Temps</th><th></th></tr></thead>
+    <tbody>
+    {% for d in review %}
+      <tr>
+        <td>{{ d.name }}</td>
+        <td class="nowrap">{{ d.ele|metres }}</td>
+        <td class="nowrap">{{ d.min_distance_m|metres }}</td>
+        <td class="nowrap">{% if d.alt_delta_m is none %}<span class="muted">—</span>{% else %}{{ "%+.0f m"|format(d.alt_delta_m) }}{% endif %}</td>
+        <td class="nowrap">{{ d.dwell_s|metres('s') }}</td>
+        <td class="nowrap">
+          <button type="button" class="link" data-verify="{{ activity.id }}" data-ascent="{{ d.id }}">vérifier</button>
+          <form method="post" action="/ascents/{{ d.id }}/verdict">
+            <input type="hidden" name="verdict" value="accepted">
+            <button class="link">valider</button>
+          </form>
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+</section>
+{% endblock %}

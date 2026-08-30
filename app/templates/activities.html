@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="card">
+  <h1>Activités</h1>
+  <table>
+    <thead><tr><th>Date</th><th>Activité</th><th>Sport</th><th>Distance</th><th>D+</th><th>Sommets</th><th>État</th></tr></thead>
+    <tbody>
+    {% for a in rows %}
+      <tr>
+        <td class="nowrap">{{ a.start_date|date }}</td>
+        <td><a href="/activities/{{ a.id }}">{{ a.name }}</a></td>
+        <td class="muted">{{ a.sport_type }}</td>
+        <td class="nowrap">{{ a.distance_m|km }}</td>
+        <td class="nowrap">{{ a.elev_gain_m|metres }}</td>
+        <td>{% if a.summits %}<span class="pill">{{ a.summits }}</span>{% else %}<span class="muted">—</span>{% endif %}</td>
+        <td class="muted small">{{ a.status }}{% if a.status_detail %} · {{ a.status_detail }}{% endif %}</td>
+      </tr>
+    {% else %}
+      <tr><td colspan="7" class="muted">Aucune activité traitée.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <p class="pager">
+    {% if page > 1 %}<a href="/activities?page={{ page - 1 }}">← précédent</a>{% endif %}
+    {% if has_next %}<a href="/activities?page={{ page + 1 }}">suivant →</a>{% endif %}
+  </p>
+</section>
+{% endblock %}

@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="hero">
+  <h1>Carnet de sommets</h1>
+  <p>Chaque nouvelle activité Strava est analysée automatiquement : les sommets
+     et les cols traversés sont identifiés, ajoutés à ton carnet et notés dans
+     la description de l'activité.</p>
+  <p><a class="button strava" href="{{ authorize_url }}">Se connecter avec Strava</a></p>
+  <p class="muted small">L'accès est réservé aux athlètes autorisés.</p>
+</section>
+{% endblock %}

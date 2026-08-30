@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="card">
+  <h1>Réglages</h1>
+
+  <form method="post" action="/settings">
+    <label class="check">
+      <input type="checkbox" name="write_descriptions" {% if user.write_descriptions %}checked{% endif %}>
+      Écrire les sommets détectés dans la description de mes activités Strava
+    </label>
+    <p class="muted small">
+      Le bloc est ajouté après un séparateur, à la fin de la description. Ton propre
+      texte n'est jamais modifié ni relu : seul ce qui suit le séparateur est réécrit.
+    </p>
+    <button type="submit">Enregistrer</button>
+  </form>
+</section>
+
+<section class="card">
+  <h2>Historique</h2>
+  <p class="muted small">
+    État : {{ user.backfill_state }} — {{ user.backfill_seen }} activités parcourues.
+    {% if user.backfill_error %}<br>Erreur : {{ user.backfill_error }}{% endif %}
+  </p>
+  <form method="post" action="/settings/backfill">
+    <button type="submit">Relancer l'analyse de tout l'historique</button>
+  </form>
+</section>
+
+<section class="card danger">
+  <h2>Supprimer mon compte</h2>
+  <p class="muted small">
+    Supprime définitivement le compte, les activités enregistrées, les traces GPS
+    et le carnet de sommets. Les descriptions déjà écrites sur Strava ne sont pas
+    retirées : révoque aussi l'accès depuis
+    <a href="https://www.strava.com/settings/apps" target="_blank" rel="noreferrer">tes réglages Strava</a>.
+  </p>
+  <form method="post" action="/settings/delete"
+        onsubmit="return confirm('Supprimer définitivement toutes tes données ?')">
+    <button type="submit" class="danger">Supprimer</button>
+  </form>
+</section>
+{% endblock %}

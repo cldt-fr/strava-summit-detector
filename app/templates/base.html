@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Carnet de sommets{% endblock %}</title>
+  <link rel="stylesheet" href="/static/app.css?v={{ asset_v }}">
+  {% if user %}
+  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <script src="/static/verify.js?v={{ asset_v }}" defer></script>
+  {% endif %}
+  {% block head %}{% endblock %}
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="/">⛰ Carnet de sommets</a>
+  {% if user %}
+  <nav>
+    <a href="/">Tableau de bord</a>
+    <a href="/summits">Sommets</a>
+    <a href="/summits?kind=pass">Cols</a>
+    <a href="/activities">Activités</a>
+    <a href="/review">À arbitrer</a>
+    <a href="/settings">Réglages</a>
+  </nav>
+  <div class="who">
+    {% if user.profile_url %}<img src="{{ user.profile_url }}" alt="">{% endif %}
+    <span>{{ user.firstname }}</span>
+    <a class="muted" href="/logout">Déconnexion</a>
+  </div>
+  {% endif %}
+</header>
+
+<main>
+  {% block content %}{% endblock %}
+</main>
+
+{% if user %}{% include "_verify_modal.html" %}{% endif %}
+
+<footer>
+  <span>Sommets et cols : données <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, sous licence ODbL.</span>
+  <span class="powered">Powered by Strava</span>
+</footer>
+</body>
+</html>

@@ -1,0 +1,21 @@
+{# Verification modal, shared by the activity page and the arbitration list. #}
+<dialog id="verify" class="verify">
+  <header class="verify-head">
+    <h2 id="verify-title">Vérification</h2>
+    <div id="verify-scope" class="scope">
+      <button type="button" data-scope="200">200 m</button>
+      <button type="button" data-scope="500" class="on">500 m</button>
+      <button type="button" data-scope="all">Toute la sortie</button>
+    </div>
+    <button type="button" data-verify-close class="link">Fermer</button>
+  </header>
+
+  <div id="verify-map"></div>
+
+  <div class="verify-profile">
+    <svg id="verify-profile" viewBox="0 0 1000 200"></svg>
+    <p id="verify-readout" class="muted small">Survole le profil ou la trace pour lire l'altitude.</p>
+  </div>
+
+  <div id="verify-list"></div>
+</dialog>
